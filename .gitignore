@@ -1,0 +1,12 @@
+/科研星图.exe
+/预览/
+/dist/
+/Profile/
+/Versions/
+*.starmap.json
+*.log
+*.tmp
+.vs/
+node_modules/
+Thumbs.db
+Desktop.ini

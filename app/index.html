@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>科研星图</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="atlas-plates.js"></script>
+  <script defer src="sky.js"></script>
+  <script defer src="node-intro.js"></script>
+  <script defer src="node-photos.js"></script>
+  <script defer src="graph.js"></script>
+  <link rel="stylesheet" href="workspace.css">
+  <link rel="stylesheet" href="library.css">
+  <link rel="stylesheet" href="galaxy.css">
+  <link rel="stylesheet" href="journal.css">
+  <script defer src="library-store.js"></script>
+  <script defer src="galaxy-view.js"></script>
+  <script defer src="library-ui.js"></script>
+  <script defer src="journal-data.js"></script>
+  <script defer src="report-photos.js"></script>
+  <script defer src="weekly-report.js"></script>
+  <script defer src="journal-ui.js"></script>
+  <script defer src="backup.js"></script>
+  <script defer src="print-map.js"></script>
+  <script defer src="workspace.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <h1><span class="mark" aria-hidden="true">✴</span>科研星图</h1>
+    <div class="header-actions">
+      <button id="library-open" class="top-action" title="打开星图库" disabled>星图库 <span id="active-map-name"></span></button>
+      <button id="quick-log" class="top-action" aria-haspopup="dialog" title="在当前课题记下今天的工作" disabled>＋ 记进展</button>
+      <button id="journal-open" class="top-action" title="按周回看记录、生成周报" disabled>日志与周报</button>
+      <button id="search-open" class="top-action" title="查找星点（Ctrl+K）" disabled>查找</button>
+      <button id="file-open" class="top-action" title="文件和备份" disabled>文件</button>
+      <button id="help-open" class="top-action" title="使用帮助" aria-label="使用帮助">?</button>
+    </div>
+        <div class="dock" role="toolbar" aria-label="绘图工具">
+          <button id="select" aria-pressed="true" title="选择或拖动星点"><svg><use href="#i-select"/></svg><span>选择</span></button>
+          <button id="add" aria-pressed="false" title="在画布上点选位置添加星点"><svg><use href="#i-star"/></svg><span>加星</span></button>
+          <button id="link" aria-pressed="false" title="依次点两颗星建立连接"><svg><use href="#i-link"/></svg><span>连线</span></button>
+          <b></b>
+          <button id="out" title="缩小" aria-label="缩小"><svg><use href="#i-out"/></svg></button>
+          <button id="in" title="放大" aria-label="放大"><svg><use href="#i-in"/></svg></button>
+          <button id="fit" title="适应全图"><svg><use href="#i-fit"/></svg><span>全图</span></button>
+        </div>
+    <div class="history"><button id="undo" title="撤销" aria-label="撤销" disabled>↶</button><button id="redo" title="重做" aria-label="重做" disabled>↷</button></div>
+    <button id="saved" title="保存到本机，点击重试保存" aria-live="polite">正在读取</button>
+  </header>
+  <main>
+    <details id="last-next" hidden>
+      <summary><strong>上次记下的下一步</strong><span id="last-next-preview"></span><time id="last-next-date"></time></summary>
+      <p id="last-next-text"></p>
+    </details>
+    <section class="sky" aria-label="星图画布">
+      <canvas id="night" aria-hidden="true"></canvas>
+      <svg id="graph" aria-label="可编辑星图" xmlns="http://www.w3.org/2000/svg"></svg>
+      <p id="no-selection" hidden>点「记进展」写下今天的工作，或双击画布添加任务星点。</p>
+      <div class="map-tag"><i></i>全图 <span id="counts"></span></div>
+      <div class="dock-area">
+        <div id="hint" role="status" aria-live="polite">双击空白处添加星点</div>
+      </div>
+    </section>
+  </main>
+  <dialog id="node-reader" aria-label="星点详情">
+      <div class="reader-bar">
+        <span class="reader-label"><span aria-hidden="true">✦</span> 星点手记</span>
+        <button id="edit">编辑</button>
+        <button id="reader-close" aria-label="返回星图" autofocus>返回星图 <span aria-hidden="true">×</span></button>
+      </div>
+      <div id="details">
+        <h2 id="title-view"></h2><input id="node-title" aria-label="星点名称" placeholder="星点名称" hidden>
+        <p id="intro-view" hidden></p>
+        <label id="intro-edit" for="node-intro" hidden>星点简介
+          <input id="node-intro" type="text" placeholder="留空时取笔记首句" aria-describedby="intro-help">
+          <small id="intro-help">写一句显示在星点旁的话。留空时，随笔记首句更新。</small>
+        </label>
+        <section class="block">
+          <h3>笔记</h3><p id="body-view"></p><textarea id="node-body" aria-label="星点笔记" placeholder="记下任务、进展或接下来的安排…" hidden></textarea>
+        </section>
+        <section class="block" id="pictures">
+          <div class="row"><h3>图片</h3><button id="pick-image" class="small">＋ 添加</button></div>
+          <input id="image-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" multiple hidden>
+          <div id="gallery"></div><p id="image-tip" class="muted">可直接粘贴截图</p>
+        </section>
+        <section class="block"><h3>直接关联</h3><div id="neighbors"></div></section>
+        <button id="node-journal" class="small" disabled>查看这颗星的日志</button>
+        <details id="legacy-source" hidden>
+          <summary>已有资料</summary>
+          <div id="source-view"></div>
+          <div id="source-edit" hidden>
+            <label>资料名称<input id="source-label"></label>
+            <label>链接或本地文件路径<input id="source-url"></label>
+          </div>
+        </details>
+        <button id="delete-node" class="danger" hidden>删除星点</button>
+      </div>
+  </dialog>
+  <dialog id="confirm-delete"><h2>删除这颗星？</h2><p>星点的笔记、图片及其连线将一并移除。</p><form method="dialog"><button value="cancel" autofocus>取消</button><button value="delete" class="danger">删除</button></form></dialog>
+  <dialog id="lightbox" aria-label="星点相册">
+    <header class="photo-head"><h2 id="photo-node-name"></h2><button id="close-image" autofocus aria-label="关闭大图">关闭 ×</button></header>
+    <div class="photo-frame">
+      <div class="photo-stage"><img id="large-image" draggable="false" alt=""><p id="photo-empty" hidden>这个星点暂时没有照片</p></div>
+      <div id="photo-feedback" hidden><span id="removed-photo-name" role="status"></span><button id="undo-photo-delete" title="撤销刚才的删除 (Ctrl+Z)">撤销</button></div>
+    </div>
+    <nav id="photo-filmstrip" aria-label="选择照片" hidden><div id="photo-thumbs"></div></nav>
+    <div id="photo-tools" hidden>
+      <div class="album-actions" role="group" aria-label="管理照片">
+        <button id="set-photo-cover" type="button" title="将当前照片放到星点相册第一张">设为封面</button>
+        <button id="organize-photos" type="button" aria-pressed="false" aria-controls="photo-order-tools">整理顺序</button>
+      </div>
+      <div id="photo-order-tools" role="group" aria-label="移动当前照片" hidden>
+        <span>拖动缩略图，或移动当前照片</span>
+        <button id="move-photo-earlier" type="button" aria-label="将当前照片前移一位">前移</button>
+        <button id="move-photo-later" type="button" aria-label="将当前照片后移一位">后移</button>
+      </div>
+    </div>
+    <span id="photo-order-status" role="status" aria-atomic="true"></span>
+    <footer id="photo-controls" class="photo-foot">
+      <span id="image-name"></span>
+      <button id="prev-image" aria-label="上一张">‹</button>
+      <span id="image-position" aria-live="polite" aria-atomic="true"></span>
+      <button id="next-image" aria-label="下一张">›</button>
+      <button id="delete-image" class="danger" aria-controls="photo-delete-confirm">删除照片</button>
+    </footer>
+    <footer id="photo-delete-confirm" class="photo-foot" role="group" aria-labelledby="photo-delete-question" hidden>
+      <span id="photo-delete-question">从这个星点删除当前照片？</span>
+      <button id="cancel-photo-delete">取消</button>
+      <button id="confirm-photo-delete" class="danger">确认删除</button>
+    </footer>
+  </dialog>
+  <dialog id="search-box" class="work-dialog" aria-labelledby="search-title">
+    <div class="dialog-head"><h2 id="search-title">查找星点</h2><button data-close aria-label="关闭查找">×</button></div>
+    <input id="search-query" type="search" aria-label="搜索星点名称、简介或笔记" placeholder="搜索星点名称、简介或笔记" autocomplete="off">
+    <p id="search-count" class="muted" aria-live="polite"></p>
+    <div id="matches"></div>
+  </dialog>
+  <dialog id="files-box" class="work-dialog" aria-labelledby="files-title">
+    <div class="dialog-head"><h2 id="files-title">星图文件</h2><button data-close aria-label="关闭文件菜单">×</button></div>
+    <div class="file-actions">
+      <button id="export-backup"><strong>导出可编辑备份</strong><small>含当前课题的星图、笔记、图片和已保存的工作日志</small></button>
+      <button id="export-png"><strong>导出全图 PNG</strong><small>保存整张星图图片，可插入周报或幻灯片</small></button>
+      <button id="import-backup"><strong>打开星图备份</strong><small>从本机文件恢复，先预览数量再替换</small></button>
+      <button id="new-map"><strong>清空当前星图</strong><small>清空后可从本图的恢复点找回</small></button>
+      <button id="previous-map" disabled><strong>找回上次替换前的星图</strong><small id="previous-info">暂无恢复点</small></button>
+    </div>
+    <input id="backup-file" type="file" accept=".json,.starmap,application/json" hidden>
+    <p id="file-status" role="status" aria-live="polite"></p>
+  </dialog>
+  <dialog id="replace-box" class="work-dialog" aria-labelledby="replace-title">
+    <h2 id="replace-title">替换当前星图？</h2><p id="replace-info"></p>
+    <p class="muted">当前星图会留下一个本机恢复点。要长期保留多个版本，请先导出备份。</p>
+    <form method="dialog"><button value="cancel" autofocus>取消</button><button value="replace" id="confirm-replace">确认替换</button></form>
+  </dialog>
+  <dialog id="help-box" class="work-dialog" aria-labelledby="help-title">
+    <div class="dialog-head"><h2 id="help-title">使用星图</h2><button data-close aria-label="关闭帮助">×</button></div>
+    <dl class="key-guide">
+      <dt>记进展、写周报</dt><dd>点「记进展」写下今天做了什么，可关联任务星点。按 Ctrl+Enter 保存并回到星图；中途关闭，下次可在同一课题接着写。周末打开「日志与周报」，选好周次并点「生成周报」。在记录下勾选星点里的照片，有配图时可导出离线图文网页，无配图时导出 Markdown。</dd>
+      <dt>查看星点</dt><dd>点星点或名称，在中央卡片阅读笔记和查看图片。按 Esc 或点「返回星图」收起卡片。</dd>
+      <dt>在星图上翻照片</dt><dd>在星点卡片中点「＋ 添加」或粘贴截图。多张照片叠在星点右下角，轻点封面换到下一张，也可以在小照片上左右拖动或滑动。点放大镜查看当前原图；只有一张时，直接点照片即可放大。</dd>
+      <dt>整理星点相册</dt><dd>放大照片后，点「设为封面」可把当前照片放到第一张。点「整理顺序」后拖动底部缩略图，也可以用前移、后移按钮调整位置。</dd>
+      <dt>查看与删除照片</dt><dd>点底部缩略图可直接跳到那张照片。删除后点大图下方的「撤销」或按 Ctrl+Z，照片会回到原位。</dd>
+      <dt>星点简介</dt><dd>星名旁的简介默认摘自笔记首句，跳过单独的状态行。点星后选「编辑」，可单独填写「星点简介」，清空即可恢复自动摘录。</dd>
+      <dt>加一颗星</dt><dd>双击空白处，在弹出的卡片中输入名称、写笔记或粘贴截图。</dd>
+      <dt>建立关系</dt><dd>选择「连线」，依次点两颗星。要断开连线，打开星点卡片，选「编辑」。</dd>
+      <dt>浏览与查找</dt><dd>拖空白处平移，滚轮缩放。按 Ctrl+K 查找星点，点结果即可阅读。</dd>
+      <dt>浏览所有课题</dt><dd>打开「星图库」进入银河总览。每颗带名称的星代表一张图，金环标出当前图。点星名打开对应课题，也可切到「列表」按名称浏览。</dd>
+      <dt>保存与迁移</dt><dd>编辑会自动保存在本机。「文件」每次备份当前一张图。换电脑时，先新建并打开一张图，再打开对应备份。原始来源文档需另行复制。</dd>
+      <dt>恢复与分享</dt><dd>误开备份或误清空当前图后，可在「文件」中找回上次替换前的星图。要把整张图贴进周报，选择「导出全图 PNG」。</dd>
+    </dl>
+    <p class="muted">科研星图 · 天文图册版 1.13.0</p>
+  </dialog>
+  <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-select" viewBox="0 0 24 24"><path d="m5 3 14 10-7 1-3 7z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2 2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><circle cx="5" cy="17" r="3"/><circle cx="19" cy="7" r="3"/><path d="m8 15 8-6"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/></symbol>
+    <symbol id="i-in" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+  </defs></svg>
+</body>
+</html>
